@@ -1,0 +1,46 @@
+# Multi-architecture official runner 2.336.0, pinned to the immutable manifest.
+FROM ghcr.io/actions/actions-runner:2.336.0@sha256:0cfdcc701ce933c6d243c6b0b2da767366dc9f2e99961d4c3754b0b78084cdda
+
+LABEL org.opencontainers.image.source="https://github.com/qubitrenegade/github-actions-runner-tools" \
+      org.opencontainers.image.description="Minimal Podman self-hosted runner base"
+
+USER root
+COPY artifacts/runner-entrypoints.json /usr/local/share/runner-tools/runner-entrypoints.json
+RUN runner_arch="$(uname -m)" \
+    && case "$runner_arch" in \
+         x86_64) runner_arch=x64 ;; \
+         aarch64) runner_arch=arm64 ;; \
+         *) echo "unsupported runner architecture: $runner_arch" >&2; exit 1 ;; \
+       esac \
+    && for entry in listener worker; do \
+         path="$(jq -er --arg arch "$runner_arch" --arg entry "$entry" \
+           '.architectures[$arch][$entry].path' \
+           /usr/local/share/runner-tools/runner-entrypoints.json)"; \
+         expected_size="$(jq -er --arg arch "$runner_arch" --arg entry "$entry" \
+           '.architectures[$arch][$entry].size_bytes' \
+           /usr/local/share/runner-tools/runner-entrypoints.json)"; \
+         expected_sha="$(jq -er --arg arch "$runner_arch" --arg entry "$entry" \
+           '.architectures[$arch][$entry].sha256' \
+           /usr/local/share/runner-tools/runner-entrypoints.json)"; \
+         test "$(stat -c '%s' "$path")" = "$expected_size"; \
+         printf '%s  %s\n' "$expected_sha" "$path" | sha256sum -c -; \
+       done \
+    && if id -nG runner | grep -qw sudo; then gpasswd -d runner sudo; fi \
+    && test -x /home/runner/externals/node20/bin/node \
+    && test -x /home/runner/externals/node24/bin/node \
+    && /home/runner/externals/node20/bin/node --version | grep -Eq '^v20\.' \
+    && /home/runner/externals/node24/bin/node --version | grep -Eq '^v24\.' \
+    && chown -R root:root /home/runner \
+    && chmod -R go-w /home/runner \
+    && install -d -o root -g root -m 0711 /runner-data \
+    && install -d -o root -g root -m 0755 /usr/local/libexec/runner-tools \
+    && for tool in bash chmod chown cp install jq ln mkdir mktemp mv rm setpriv stat; do \
+        install -o root -g root -m 0555 "/usr/bin/${tool}" \
+            "/usr/local/libexec/runner-tools/${tool}"; \
+    done
+
+COPY --chmod=0555 entrypoint.sh /usr/local/bin/runner-tools-entrypoint
+
+USER root
+ENTRYPOINT ["/usr/local/bin/runner-tools-entrypoint"]
+CMD ["run"]

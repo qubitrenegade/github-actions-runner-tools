@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Install development dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --requirement requirements/dev.txt
+          python -m pip install --disable-pip-version-check --no-build-isolation --no-deps .
+      - name: Run tests
+        run: python -m pytest -p no:cacheprovider -q
+        env:
+          RUNNER_TOOLS_REQUIRE_WINDOWS_SERVICE_TEST: ${{ runner.os == 'Windows' && '1' || '0' }}
+      - name: Build pinned Linux helper image with Node 20 and Node 24
+        if: runner.os == 'Linux'
+        run: >-
+          docker build --pull --platform linux/amd64
+          --tag runner-tools-helper:ci
+          --file platforms/linux/container/Containerfile
+          platforms/linux/container
+      - name: Build source and wheel distributions
+        run: python -m build --no-isolation
+      - name: Smoke-test wheel and source distributions
+        run: python tools/smoke-packages.py
+      - name: Smoke-test exact local-origin consumer bootstrap (POSIX)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          consumer="$(mktemp -d)"
+          local_origin="$(mktemp -d)/origin.git"
+          git init --bare "$local_origin"
+          git push "$local_origin" HEAD:refs/heads/bootstrap-smoke
+          mkdir -p "$consumer/tools"
+          cp examples/consumer/tools/projectctl "$consumer/tools/projectctl"
+          cp examples/consumer/tools/projectctl.py "$consumer/tools/projectctl.py"
+          cp -R examples/consumer/tools/commands "$consumer/tools/commands"
+          cp -R examples/.runner "$consumer/.runner"
+          cp examples/runner-tools.yaml "$consumer/runner-tools.yaml"
+          git rev-parse HEAD > "$consumer/.runner-tools-version"
+          mkdir -p "$consumer/.runner-tools"
+          lock_sentinel="$RUNNER_TEMP/runner-tools-lock-sentinel"
+          printf 'preserve-me\n' > "$lock_sentinel"
+          ln -s "$lock_sentinel" "$consumer/.runner-tools/bootstrap.runner-tools.lock"
+          output="$({
+            cd "$RUNNER_TEMP"
+            RUNNER_TOOLS_ORIGIN="$local_origin" \
+              RUNNER_TOOLS_ALLOW_LOCAL_ORIGIN=1 \
+              sh "$consumer/tools/projectctl" runner validate
+          })"
+          printf '%s\n' "$output" | grep -F "\"profile\": \"$consumer/runner-tools.yaml\""
+          test "$(cat "$lock_sentinel")" = "preserve-me"
+      - name: Smoke-test exact local-origin consumer bootstrap (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -NoLogo -NoProfile -NonInteractive -File tests/windows-consumer-bootstrap.ps1
+
+  static-analysis:
+    name: Static analysis and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Install development dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --requirement requirements/dev.txt
+          python -m pip install --disable-pip-version-check --no-build-isolation --no-deps .
+      - name: Lint
+        run: python -m ruff check --no-cache .
+      - name: Type-check
+        run: python -m mypy --cache-dir=/tmp/runner-tools-mypy src tests tools
+      - name: Parse shell entry points
+        run: |
+          sh -n bootstrap/install.sh
+          bash -n platforms/linux/container/entrypoint.sh
+          sh -n examples/consumer/tools/projectctl

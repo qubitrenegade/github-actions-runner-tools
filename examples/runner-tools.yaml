@@ -1,0 +1,57 @@
+schema_version: 1
+
+project:
+  repository: qubitrenegade/example
+  instance: example
+  host_id: build-host
+
+extensions:
+  local_commands:
+    directory: tools/commands
+    enabled: [hello]
+
+platforms:
+  linux:
+    enabled: true
+    provider: container
+    runner:
+      architecture: x64
+      labels: [example]
+      capabilities: [git, python_3]
+      group: Default
+    container:
+      engine: podman
+      image: localhost/example-gha-runner:dev
+      container_prefix: example-gha-runner
+      volume_prefix: example-gha-runner
+      containerfile: .runner/platforms/linux/container/Containerfile
+      count: 1
+
+  windows:
+    enabled: true
+    provider: bare-metal
+    runner:
+      architecture: x64
+      labels: [example]
+      capabilities:
+        - git
+        - powershell_7
+        - github_actions_runner
+      group: Default
+    bare_metal:
+      runner_root: C:\actions-runners\example
+      work_directory: _work
+      tool_cache: C:\actions-runners\example\_tool
+
+  macos:
+    enabled: false
+    provider: bare-metal
+    runner:
+      architecture: arm64
+      labels: [example]
+      capabilities: [git, github_actions_runner]
+      group: Default
+    bare_metal:
+      runner_root: /Users/runner/actions-runners/example
+      work_directory: _work
+      tool_cache: /Users/runner/actions-runners/example/_tool

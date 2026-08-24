@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "runner_version": "2.336.0",
+  "base_manifest_sha256": "0cfdcc701ce933c6d243c6b0b2da767366dc9f2e99961d4c3754b0b78084cdda",
+  "architectures": {
+    "x64": {
+      "listener": {
+        "path": "/home/runner/bin/Runner.Listener",
+        "size_bytes": 72568,
+        "sha256": "b73c247aa9f0b4198aeb00ae924b7b137c0a717e5dc1066919a80fa4876fdda4"
+      },
+      "worker": {
+        "path": "/home/runner/bin/Runner.Worker",
+        "size_bytes": 72568,
+        "sha256": "a23441ed55e5e967ecfb7b9467310693ea73e429a97596ebdc979745cbcdba15"
+      }
+    },
+    "arm64": {
+      "listener": {
+        "path": "/home/runner/bin/Runner.Listener",
+        "size_bytes": 72728,
+        "sha256": "ede0dbcc4146ddc36fac066cdf82f85ad4e947f5fccbf0944eccd42255843567"
+      },
+      "worker": {
+        "path": "/home/runner/bin/Runner.Worker",
+        "size_bytes": 72728,
+        "sha256": "166cd0e1bf089ad4e2cd3903aef928d0cc6ab4b81cb5600b8fb532a7bfae0d8f"
+      }
+    }
+  }
+}

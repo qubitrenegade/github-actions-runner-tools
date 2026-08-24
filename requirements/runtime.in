@@ -1,0 +1,11 @@
+# Runtime dependencies plus the build backend needed for a pinned source checkout.
+clickwork @ https://github.com/qubitrenegade/clickwork/releases/download/v1.0.0/clickwork-1.0.0-py3-none-any.whl#sha256=f6c90303dcdf1ca361d93e44f911d2bfab3daeb10f104c95afd10117e20ff68e
+# Click's Windows-only dependency must remain explicit when this lock is
+# regenerated on Linux or macOS.
+colorama==0.4.6 ; platform_system == "Windows"
+hatchling>=1.27,<2
+jsonschema>=4.23,<5
+ruamel.yaml>=0.18.10,<0.19
+# Keep the Python 3.11/3.12 compatibility dependency in a lock regenerated
+# under Python 3.13, where transitive resolution would otherwise omit it.
+typing-extensions>=4.4 ; python_version < "3.13"

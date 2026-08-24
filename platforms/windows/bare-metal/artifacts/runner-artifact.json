@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "version": "2.336.0",
+  "asset": "actions-runner-win-x64-2.336.0.zip",
+  "url": "https://github.com/actions/runner/releases/download/v2.336.0/actions-runner-win-x64-2.336.0.zip",
+  "size_bytes": 103253740,
+  "sha256": "d59123a43003e357b0805b5d0f611d0bd2f65ab67d51bd070dd4e7a0f685c162",
+  "listener": {
+    "path": "bin/Runner.Listener.exe",
+    "size_bytes": 151552,
+    "sha256": "9b9aa8d700066aff0429f90a65cfb5e5310cf45a0b23919d2cdd1f884d98a908"
+  },
+  "worker": {
+    "path": "bin/Runner.Worker.exe",
+    "size_bytes": 151552,
+    "sha256": "4d92c8b12a17d52b8fcf45c23e55cdd484a4a6df41f244bbbf070e854dbf6d52"
+  },
+  "service": {
+    "path": "bin/RunnerService.exe",
+    "size_bytes": 16384,
+    "sha256": "440b4f34b8a2065ce7d848d3080217cb5f8f93fe4f4597ec0d0e09fa923543da"
+  }
+}

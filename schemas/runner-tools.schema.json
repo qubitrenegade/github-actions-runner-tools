@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/qubitrenegade/github-actions-runner-tools/schemas/runner-tools.schema.json",
+  "title": "GitHub Actions runner tools profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project", "extensions", "platforms"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"$ref": "#/$defs/project"},
+    "extensions": {"$ref": "#/$defs/extensions"},
+    "platforms": {"$ref": "#/$defs/platforms"}
+  },
+  "$defs": {
+    "safeName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9_.-]+$"
+    },
+    "windowsSegment": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9_.-]*[A-Za-z0-9_-]$"
+    },
+    "windowsAbsolutePath": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 1024,
+      "pattern": "^[A-Za-z]:\\\\[^<>:\"/|?*]+$"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}/)[A-Za-z0-9_.-]+/(?!\\.{1,2}$)[A-Za-z0-9_.-]+$"
+    },
+    "podmanNamePrefix": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "labels": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/safeName"},
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "relativeDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+    },
+    "commandNames": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "uniqueItems": true
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local_commands"],
+      "properties": {
+        "local_commands": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["directory", "enabled"],
+          "properties": {
+            "directory": {"$ref": "#/$defs/relativeDirectory"},
+            "enabled": {"$ref": "#/$defs/commandNames"}
+          }
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "instance", "host_id"],
+      "properties": {
+        "repository": {"$ref": "#/$defs/repository"},
+        "instance": {"$ref": "#/$defs/safeName"},
+        "host_id": {"$ref": "#/$defs/safeName"}
+      }
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["architecture", "labels", "capabilities"],
+      "properties": {
+        "architecture": {"enum": ["x64", "arm64"]},
+        "labels": {"$ref": "#/$defs/labels"},
+        "capabilities": {"$ref": "#/$defs/capabilities"},
+        "group": {"const": "Default"}
+      }
+    },
+    "linuxContainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "image", "container_prefix", "volume_prefix", "containerfile", "count"],
+      "properties": {
+        "engine": {"const": "podman"},
+        "image": {
+          "type": "string",
+          "pattern": "^(?:localhost|[a-z0-9.-]+(?::[0-9]+)?)/[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
+        },
+        "container_prefix": {"$ref": "#/$defs/podmanNamePrefix"},
+        "volume_prefix": {"$ref": "#/$defs/podmanNamePrefix"},
+        "containerfile": {"type": "string", "minLength": 1},
+        "count": {"type": "integer", "minimum": 1, "maximum": 32}
+      }
+    },
+    "windowsBareMetal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runner_root", "work_directory", "tool_cache"],
+      "properties": {
+        "runner_root": {"$ref": "#/$defs/windowsAbsolutePath"},
+        "work_directory": {"$ref": "#/$defs/windowsSegment"},
+        "tool_cache": {"$ref": "#/$defs/windowsAbsolutePath"}
+      }
+    },
+    "macosBareMetal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runner_root", "work_directory", "tool_cache"],
+      "properties": {
+        "runner_root": {"type": "string", "pattern": "^/"},
+        "work_directory": {"$ref": "#/$defs/safeName"},
+        "tool_cache": {"type": "string", "pattern": "^/"}
+      }
+    },
+    "linuxPlatform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "provider", "runner", "container"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "provider": {"const": "container"},
+        "runner": {"$ref": "#/$defs/runner"},
+        "container": {"$ref": "#/$defs/linuxContainer"}
+      }
+    },
+    "windowsPlatform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "provider", "runner", "bare_metal"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "provider": {"const": "bare-metal"},
+        "runner": {"$ref": "#/$defs/runner"},
+        "bare_metal": {"$ref": "#/$defs/windowsBareMetal"}
+      }
+    },
+    "macosPlatform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "provider", "runner", "bare_metal"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "provider": {"const": "bare-metal"},
+        "runner": {"$ref": "#/$defs/runner"},
+        "bare_metal": {"$ref": "#/$defs/macosBareMetal"}
+      }
+    },
+    "platforms": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "linux": {"$ref": "#/$defs/linuxPlatform"},
+        "windows": {"$ref": "#/$defs/windowsPlatform"},
+        "macos": {"$ref": "#/$defs/macosPlatform"}
+      }
+    }
+  }
+}

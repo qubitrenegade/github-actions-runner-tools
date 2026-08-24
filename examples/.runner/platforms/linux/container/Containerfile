@@ -1,0 +1,8 @@
+ARG RUNNER_TOOLS_BASE_IMAGE
+FROM ${RUNNER_TOOLS_BASE_IMAGE}
+
+# Install only machine-image dependencies here. Prefer pinned setup actions or
+# project scripts for small toolchains that can use the persistent tool cache.
+# The pinned runner base already provides Git and Python 3, so this example
+# intentionally adds no unpinned packages.
+USER runner
