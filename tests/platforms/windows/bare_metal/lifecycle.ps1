@@ -472,7 +472,14 @@ function Invoke-RunnerConfigurationInstall {
     )
 
     $script:configurationInstallInvocationCount += 1
-    if ($ListenerPath -cne (Join-Path $Plan.runner_root $Plan.runner_artifact.listener.path)) {
+    $actualListener = [IO.Path]::GetFullPath($ListenerPath)
+    $expectedListener = [IO.Path]::GetFullPath(
+        (Join-Path $Plan.runner_root $Plan.runner_artifact.listener.path)
+    )
+    if (-not $actualListener.Equals(
+        $expectedListener,
+        [StringComparison]::OrdinalIgnoreCase
+    )) {
         throw "mock configuration received an unexpected pinned listener path"
     }
     if ($Token -cne "mock-registration-token") {
@@ -571,6 +578,7 @@ function New-TestFileLink {
 
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("runner-tools-lifecycle-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
+$testRoot = Resolve-RunnerCanonicalPath -Path $testRoot
 try {
     $trustedInstallerSid = Get-ServiceSidFromName -ServiceName "TrustedInstaller"
     Assert-True -Condition ($trustedInstallerSid -ceq (

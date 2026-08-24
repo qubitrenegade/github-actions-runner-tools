@@ -16,6 +16,14 @@ from runner_tools.providers.windows.bare_metal import (
 ROOT = Path(__file__).resolve().parents[4]
 
 
+def test_provider_rejects_non_mapping_windows_configuration() -> None:
+    profile = load_profile(ROOT / "examples" / "runner-tools.yaml")
+    profile.data["platforms"]["windows"] = "invalid"
+
+    with pytest.raises(ProviderError, match="does not configure Windows"):
+        WindowsBareMetalProvider().execute(profile, "status")
+
+
 def test_disabled_provider_allows_removal_but_not_install() -> None:
     profile = load_profile(ROOT / "examples" / "runner-tools.yaml")
     profile.data["platforms"]["windows"]["enabled"] = False

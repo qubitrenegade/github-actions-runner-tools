@@ -2327,7 +2327,10 @@ def test_registration_access_rejects_mountpoint_ancestor_alias(
 
 
 def test_registration_access_requires_private_user_owned_storage_boundary() -> None:
-    with tempfile.TemporaryDirectory(prefix="runner-tools-shared-", dir="/tmp") as temporary:
+    canonical_temp_root = Path("/tmp").resolve()
+    with tempfile.TemporaryDirectory(
+        prefix="runner-tools-shared-", dir=canonical_temp_root
+    ) as temporary:
         mountpoint = Path(temporary)
         mountpoint.chmod(0o755)
 

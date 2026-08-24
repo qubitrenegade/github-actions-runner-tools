@@ -101,7 +101,7 @@ function Join-RunnerPath {
 
 function Assert-WindowsPathSegment {
     param(
-        [Parameter(Mandatory = $true)][string]$Value,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value,
         [Parameter(Mandatory = $true)][string]$Field
     )
 
@@ -497,14 +497,12 @@ function Get-RunnerServiceSidType {
     param([Parameter(Mandatory = $true)][string]$ServiceName)
 
     $serviceKey = "HKLM:\SYSTEM\CurrentControlSet\Services\$ServiceName"
-    $value = Get-ItemPropertyValue `
-        -LiteralPath $serviceKey `
-        -Name ServiceSidType `
-        -ErrorAction SilentlyContinue
-    if ($null -eq $value) {
+    $record = Get-ItemProperty -LiteralPath $serviceKey -ErrorAction Stop
+    $property = $record.PSObject.Properties["ServiceSidType"]
+    if ($null -eq $property) {
         return 0
     }
-    return [int]$value
+    return [int]$property.Value
 }
 
 function Set-RunnerServiceSidType {

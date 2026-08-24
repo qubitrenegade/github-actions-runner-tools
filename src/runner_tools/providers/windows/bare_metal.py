@@ -85,9 +85,10 @@ class WindowsBareMetalProvider:
         native_action = _ACTIONS.get(action)
         if native_action is None:
             raise ProviderError(f"Windows bare metal does not support action '{action}'.")
-        platform = cast(dict[str, Any], profile.data["platforms"].get("windows"))
-        if platform is None:
+        platform_value = profile.data["platforms"].get("windows")
+        if not isinstance(platform_value, dict):
             raise ProviderError("The profile does not configure Windows.")
+        platform = cast(dict[str, Any], platform_value)
         if not cast(bool, platform["enabled"]) and action not in {
             "inspect",
             "remove",

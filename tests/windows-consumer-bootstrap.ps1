@@ -56,7 +56,7 @@ try {
 
     git init --bare $localOrigin | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Unable to initialize the local bootstrap origin." }
-    git push $localOrigin HEAD:refs/heads/bootstrap-smoke | Out-Null
+    git -C $repositoryRoot push $localOrigin HEAD:refs/heads/bootstrap-smoke | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Unable to populate the local bootstrap origin." }
 
     New-Item -ItemType Directory -Path (Join-Path $consumer "tools") | Out-Null

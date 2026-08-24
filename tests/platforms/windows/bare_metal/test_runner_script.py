@@ -29,7 +29,7 @@ class WindowsRunnerTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp_dir.name)
+        self.root = Path(self.temp_dir.name).resolve()
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
@@ -102,7 +102,17 @@ class WindowsRunnerTests(unittest.TestCase):
             str(SCRIPT),
             *args,
         ]
-        result = subprocess.run(command, text=True, capture_output=True)
+        environment = os.environ.copy()
+        if os.name == "nt":
+            environment["RUNNER_TOOLS_TRUSTED_PWSH"] = str(
+                Path(cast(str, PWSH)).resolve()
+            )
+        result = subprocess.run(
+            command,
+            text=True,
+            capture_output=True,
+            env=environment,
+        )
         self.assertEqual(
             expected_code,
             result.returncode,
